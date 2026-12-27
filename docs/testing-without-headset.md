@@ -19,7 +19,24 @@ cargo run -- --xr-info
 3. Если Monado не назначен системным OpenXR runtime, передайте путь к его runtime manifest: `XR_RUNTIME_JSON=/путь/к/openxr_monado.json cargo run -- --xr-info`.
 4. Убедитесь, что команда печатает имя runtime, размеры двух видов, выбранный Vulkan GPU и `OpenXR session ready`.
 
-На текущем компьютере проекта активный runtime не установлен: `--xr-info` завершается с `ERROR_RUNTIME_UNAVAILABLE`. Симулятор позволит пройти этот этап, но не заменит проверку задержки, удобства и трекинга на настоящем HMD.
+Системный OpenXR runtime на компьютере проекта не установлен. Локальная сборка Monado Phone ниже уже даёт симулированный HMD, если приложение на телефоне не подключено. Симулятор не заменит проверку задержки, удобства и трекинга на настоящем HMD.
+
+## Linux + Android-телефон: Monado Phone
+
+[Monado Phone v3.0.0](https://github.com/ttomf/monado-phone/releases/tag/v3.0.0) передаёт OpenXR-изображение с Linux на Android без SteamVR. Проект экспериментальный. Нужны Android 10+, ARCore и доступ к камере для 6DoF. На этом компьютере файлы находятся в `~/Downloads/main-frame-vr-phone-test/monado-phone-v3/`, APK уже установлен на подключённый Samsung. При необходимости повторной установки: `adb install -r ~/Downloads/main-frame-vr-phone-test/monado-phone-v3/MonadoPhone.apk`.
+
+1. Подключите телефон и ПК к одной локальной сети. Если на телефоне включён Tailscale с exit node, добавьте **Monado Phone** в исключения **Tailscale → App split tunneling → Exclude apps** по [инструкции Tailscale](https://tailscale.com/docs/features/client/android-app-split-tunneling). Иначе multicast обнаружения может уйти в VPN. На ПК Tailscale можно оставить работающим: скрипт ниже направляет только подписку Monado на multicast через Wi-Fi. При использовании exit node включите на ПК доступ к локальной сети: `tailscale set --exit-node-allow-lan-access=true`.
+2. Разрешите входящие пакеты **от текущего IP телефона** в UFW (подставьте адрес телефона из свойств Wi-Fi):
+
+   ```bash
+   sudo ufw allow in on wlan0 from АДРЕС_ТЕЛЕФОНА to any port 5500:5504 proto udp
+   sudo ufw allow in on wlan0 from АДРЕС_ТЕЛЕФОНА to any port 5501 proto tcp
+   ```
+
+3. Откройте приложение **Monado Phone** на разблокированном телефоне. В терминале из корня репозитория запустите `./scripts/monado-phone.sh service` и оставьте терминал открытым. Скрипт создаёт корректный локальный OpenXR manifest и привязывает multicast к адресу `wlan0`; [в исходном коде Monado Phone](https://github.com/ttomf/monado-phone/blob/v3.0.0/src/xrt/drivers/phone/phone_net.c) подписка сделана через `INADDR_ANY`, что при Tailscale exit node выбирает VPN-интерфейс.
+4. В другом терминале выполните `./scripts/monado-phone.sh probe`. В успешной проверке печатаются `Head: 'Phone HMD'`, `OpenXR Vulkan GPU: NVIDIA GeForce RTX 3060 Laptop GPU` и `OpenXR session ready`. Если вместо телефона виден `Simulated HMD`, проверьте маршрут multicast на телефоне и перезапустите сервис после открытия приложения.
+
+27 декабря 2026 года эта проверка прошла на подключённом телефоне: движок увидел `Phone HMD`, два виртуальных контроллера и создал OpenXR-сессию. `--xr-info` проверяет подключение, но **пока не выводит сцену**. Для картинки на телефоне ещё нужен XR-кадр и стереорендер в swapchain.
 
 ## Linux + Android-телефон: PhoneVR и ALVR
 
