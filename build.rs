@@ -10,6 +10,8 @@ fn main() {
     println!("cargo:rerun-if-changed=shaders/shadow.frag");
     println!("cargo:rerun-if-changed=shaders/fullscreen.vert");
     println!("cargo:rerun-if-changed=shaders/fxaa.frag");
+    println!("cargo:rerun-if-changed=shaders/xr_scene.vert");
+    println!("cargo:rerun-if-changed=shaders/xr_scene.frag");
 
     // Опционально пересобираем .spv, только если glslangValidator есть в PATH
     // (на Linux/macOS его обычно нет — сборка всё равно проходит, берутся
@@ -25,6 +27,8 @@ fn main() {
     compile("shaders/shadow.frag", "shaders/shadow_frag.spv");
     compile("shaders/fullscreen.vert", "shaders/fullscreen_vert.spv");
     compile("shaders/fxaa.frag", "shaders/fxaa_frag.spv");
+    compile("shaders/xr_scene.vert", "shaders/xr_scene.vert.spv");
+    compile("shaders/xr_scene.frag", "shaders/xr_scene.frag.spv");
 }
 
 fn is_tool_available(name: &str) -> bool {

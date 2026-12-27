@@ -25,6 +25,16 @@ PY
 
 case ${1:-} in
     service)
+        # A local copy of Arch's gst-plugin-va also works when installing a
+        # system package is unavailable. The phone stream needs vah265enc.
+        local_va_plugin=${XDG_CACHE_HOME:-"$HOME/.cache"}/main-frame-vr/gst-va/usr/lib/gstreamer-1.0
+        if [[ -f "$local_va_plugin/libgstva.so" ]]; then
+            export GST_PLUGIN_PATH="$local_va_plugin${GST_PLUGIN_PATH:+:$GST_PLUGIN_PATH}"
+        fi
+        if ! gst-inspect-1.0 vah265enc >/dev/null 2>&1; then
+            echo "Missing GStreamer vah265enc; install gst-plugin-va (Arch: sudo pacman -S gst-plugin-va)" >&2
+            exit 1
+        fi
         interface=${MONADO_NET_IFACE:-wlan0}
         lan_ip=$(ip -4 -o addr show dev "$interface" | awk 'NR == 1 { split($4, a, "/"); print a[1] }')
         if [[ -z "$lan_ip" ]]; then

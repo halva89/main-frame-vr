@@ -1,14 +1,42 @@
-//! First PC VR integration step: verify that the active OpenXR runtime can
-//! create the Vulkan graphics context used by main.frame.
+//! OpenXR session setup shared by the diagnostic and VR scene renderer.
 
 use ash::vk::{self, Handle};
 use openxr as xr;
 
 pub mod camera;
+mod run;
+mod renderer;
+
+pub use run::run_scene;
 
 /// Checks the active OpenXR runtime, HMD, stereo configuration, Vulkan GPU,
 /// and graphics session. Rendering into OpenXR swapchain images comes next.
 pub fn probe() -> Result<(), String> {
+    with_graphics(|xr_instance, system, vk_instance, physical, vk_device, queue_family| {
+        let (session, _, _) = unsafe { xr_instance
+            .create_session::<xr::Vulkan>(
+                system,
+                &xr::vulkan::SessionCreateInfo {
+                    instance: vk_instance.handle().as_raw() as _,
+                    physical_device: physical.as_raw() as _,
+                    device: vk_device.handle().as_raw() as _,
+                    queue_family_index: queue_family,
+                    queue_index: 0,
+                },
+            ) }
+            .map_err(|error| format!("cannot create OpenXR session: {error:?}"))?;
+        let formats = session
+            .enumerate_swapchain_formats()
+            .map_err(|error| format!("cannot enumerate XR swapchain formats: {error:?}"))?;
+        println!("OpenXR session ready; {} swapchain formats", formats.len());
+        Ok(())
+    })
+}
+
+fn with_graphics<F>(callback: F) -> Result<(), String>
+where
+    F: FnOnce(&xr::Instance, xr::SystemId, &ash::Instance, vk::PhysicalDevice, &ash::Device, u32) -> Result<(), String>,
+{
     let entry = unsafe { xr::Entry::load(&()) }
         .map_err(|error| format!("cannot load OpenXR loader: {error}"))?;
     let available = entry
@@ -74,10 +102,13 @@ pub fn probe() -> Result<(), String> {
 
     // The OpenXR runtime must choose the Vulkan physical device. Choosing the
     // desktop renderer's preferred integrated/discrete GPU can select the wrong one.
-    unsafe { probe_vulkan(&xr_instance, system) }
+    unsafe { with_vulkan(&xr_instance, system, callback) }
 }
 
-unsafe fn probe_vulkan(xr_instance: &xr::Instance, system: xr::SystemId) -> Result<(), String> {
+unsafe fn with_vulkan<F>(xr_instance: &xr::Instance, system: xr::SystemId, callback: F) -> Result<(), String>
+where
+    F: FnOnce(&xr::Instance, xr::SystemId, &ash::Instance, vk::PhysicalDevice, &ash::Device, u32) -> Result<(), String>,
+{
     let vk_entry = ash::Entry::load().map_err(|error| format!("cannot load Vulkan: {error}"))?;
     let app_info = vk::ApplicationInfo::default().api_version(vk::API_VERSION_1_1);
     let instance_info = vk::InstanceCreateInfo::default().application_info(&app_info);
@@ -94,17 +125,21 @@ unsafe fn probe_vulkan(xr_instance: &xr::Instance, system: xr::SystemId) -> Resu
         vk::Instance::from_raw(raw_instance as _),
     );
 
-    let result = probe_device(xr_instance, system, &vk_entry, &vk_instance);
+    let result = with_device(xr_instance, system, &vk_entry, &vk_instance, callback);
     vk_instance.destroy_instance(None);
     result
 }
 
-unsafe fn probe_device(
+unsafe fn with_device<F>(
     xr_instance: &xr::Instance,
     system: xr::SystemId,
     vk_entry: &ash::Entry,
     vk_instance: &ash::Instance,
-) -> Result<(), String> {
+    callback: F,
+) -> Result<(), String>
+where
+    F: FnOnce(&xr::Instance, xr::SystemId, &ash::Instance, vk::PhysicalDevice, &ash::Device, u32) -> Result<(), String>,
+{
     let physical = vk::PhysicalDevice::from_raw(
         xr_instance
             .vulkan_graphics_device(system, vk_instance.handle().as_raw() as _)
@@ -140,25 +175,7 @@ unsafe fn probe_device(
         vk::Device::from_raw(raw_device as _),
     );
 
-    let result = (|| {
-        let (session, _, _) = xr_instance
-            .create_session::<xr::Vulkan>(
-                system,
-                &xr::vulkan::SessionCreateInfo {
-                    instance: vk_instance.handle().as_raw() as _,
-                    physical_device: physical.as_raw() as _,
-                    device: vk_device.handle().as_raw() as _,
-                    queue_family_index: queue_family,
-                    queue_index: 0,
-                },
-            )
-            .map_err(|error| format!("cannot create OpenXR session: {error:?}"))?;
-        let formats = session
-            .enumerate_swapchain_formats()
-            .map_err(|error| format!("cannot enumerate XR swapchain formats: {error:?}"))?;
-        println!("OpenXR session ready; {} swapchain formats", formats.len());
-        Ok(())
-    })();
+    let result = callback(xr_instance, system, vk_instance, physical, &vk_device, queue_family);
     vk_device.destroy_device(None);
     result
 }
