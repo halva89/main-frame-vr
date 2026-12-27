@@ -6,6 +6,8 @@ use openxr as xr;
 pub mod camera;
 mod run;
 mod renderer;
+mod texture;
+mod shadow;
 
 pub use run::run_scene;
 
