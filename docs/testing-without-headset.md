@@ -21,9 +21,34 @@ cargo run -- --xr-info
 
 На текущем компьютере проекта активный runtime не установлен: `--xr-info` завершается с `ERROR_RUNTIME_UNAVAILABLE`. Симулятор позволит пройти этот этап, но не заменит проверку задержки, удобства и трекинга на настоящем HMD.
 
+## Linux + Android-телефон: PhoneVR и ALVR
+
+Для этого Linux-ПК бесплатная связка — [PhoneVR v2.0.0-beta](https://github.com/PhoneVR-Developers/PhoneVR/releases/tag/v2.0.0-beta) на телефоне и [ALVR v20.8.0](https://github.com/alvr-org/ALVR/releases/tag/v20.8.0) на компьютере. PhoneVR указывает именно эту версию ALVR как совместимую; Linux поддерживается через ALVR частично. Собственный PhoneVR Server рассчитан на Windows, поэтому его ZIP на Linux не нужен. Потребуется телефон с Android 8+, гироскопом и сеть между ПК и телефоном. Для просмотра стереоизображения удобен держатель типа Cardboard.
+
+На этом компьютере уже скачаны:
+
+```text
+~/Downloads/main-frame-vr-phone-test/PhoneVR-v2.0.0-beta.apk
+~/Downloads/main-frame-vr-phone-test/alvr_streamer_linux/
+```
+
+1. Подключите телефон кабелем, включите в Android **Для разработчиков → Отладка по USB** и разрешите этому ПК доступ. Проверьте `adb devices`: устройство должно иметь статус `device`.
+2. Установите приложение:
+
+   ```bash
+   adb install -r ~/Downloads/main-frame-vr-phone-test/PhoneVR-v2.0.0-beta.apk
+   ```
+
+   Если установка APK из файла на самом телефоне удобнее, перенесите его и разрешите установку из выбранного файлового менеджера.
+3. Запустите `~/Downloads/main-frame-vr-phone-test/alvr_streamer_linux/bin/alvr_dashboard`. Пройдите мастер настройки ALVR, зарегистрируйте драйвер SteamVR и запустите SteamVR через ALVR. [Общий гайд ALVR](https://github.com/alvr-org/ALVR/wiki/Installation-guide) описывает шаги мастера.
+4. Откройте PhoneVR на телефоне, выберите **ALVR**. Телефон и ПК должны быть в одной локальной сети; для первой попытки проще использовать Wi-Fi 5 ГГц. В панели ALVR на ПК найдите телефон в **Devices** и нажмите **Trust**. Проверьте, что SteamVR видит HMD.
+5. Выберите SteamVR как активный OpenXR runtime, затем в репозитории выполните `cargo run -- --xr-info`. Успешная проверка напечатает `OpenXR session ready`.
+
+Сейчас `main.frame vr` только проверяет XR-сессию и **не выводит сцену на телефон**. После добавления XR-кадров и стереорендера эта же связка пригодится для проверки картинки и вращения головы. Телефон не заменяет проверку контроллеров, позиционного трекинга и задержки на настоящем шлеме. Если на ноутбуке SteamVR/ALVR выбирает интегрированную графику вместо NVIDIA, см. [инструкции ALVR для гибридной графики Linux](https://github.com/alvr-org/ALVR/wiki/Linux-Troubleshooting).
+
 ## Windows: Android-телефон через SteamVR
 
-Телефон можно использовать как простой HMD через [iVRy Driver for SteamVR](https://store.steampowered.com/app/992490/iVRy_Driver_for_SteamVR/) и [приложение iVRy для Android](https://play.google.com/store/apps/details?id=com.mediator_software.ivry). У iVRy есть пробная версия; подключение возможно по USB или Wi-Fi. Для просмотра стереокартинки нужен держатель типа Cardboard. По описанию iVRy это путь для **Windows PC**; для Linux используйте Monado.
+Телефон можно использовать как простой HMD через [iVRy Driver for SteamVR](https://store.steampowered.com/app/992490/iVRy_Driver_for_SteamVR/) и [приложение iVRy для Android](https://play.google.com/store/apps/details?id=com.mediator_software.ivry). У iVRy есть пробная версия; подключение возможно по USB или Wi-Fi. Для просмотра стереокартинки нужен держатель типа Cardboard. По описанию iVRy это путь для **Windows PC**; для Linux используйте PhoneVR + ALVR выше или Monado для симуляции без телефона.
 
 1. Установите SteamVR и драйвер iVRy на Windows PC, приложение iVRy — на Android-телефон.
 2. Первый раз запустите драйвер кнопкой **Launch** в Steam, как требует его инструкция.
