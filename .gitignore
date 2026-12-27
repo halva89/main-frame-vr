@@ -1,0 +1,6 @@
+/target/
+/dist/
+/.cargo/config.toml
+shaders/*.exe
+*.zip
+runlog.txt

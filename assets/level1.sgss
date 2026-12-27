@@ -1,0 +1,16 @@
+window 800 600
+title Physics Test
+render_mode light
+camera true
+
+position 0 5 0
+physics: m=1, f=0.5, p=1
+cube
+0.5
+1.0 0.2 0.2
+
+position 0 0 0
+physics: m=0, f=0, p=1
+cube
+0.5
+0.3 0.3 0.3
