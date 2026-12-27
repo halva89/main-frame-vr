@@ -23,7 +23,7 @@ cargo run -- --xr-info
 
 ## Linux + Android-телефон: PhoneVR и ALVR
 
-Для этого Linux-ПК бесплатная связка — [PhoneVR v2.0.0-beta](https://github.com/PhoneVR-Developers/PhoneVR/releases/tag/v2.0.0-beta) на телефоне и [ALVR v20.8.0](https://github.com/alvr-org/ALVR/releases/tag/v20.8.0) на компьютере. PhoneVR указывает именно эту версию ALVR как совместимую; Linux поддерживается через ALVR частично. Собственный PhoneVR Server рассчитан на Windows, поэтому его ZIP на Linux не нужен. Потребуется телефон с Android 8+, гироскопом и сеть между ПК и телефоном. Для просмотра стереоизображения удобен держатель типа Cardboard.
+Экспериментальная бесплатная связка — [PhoneVR v2.0.0-beta](https://github.com/PhoneVR-Developers/PhoneVR/releases/tag/v2.0.0-beta) на телефоне и [ALVR v20.8.0](https://github.com/alvr-org/ALVR/releases/tag/v20.8.0) на компьютере. PhoneVR указывает именно эту версию ALVR как совместимую; Linux поддерживается через ALVR частично. **Современный SteamVR на Linux может падать с этой старой версией ALVR**: проблема с новыми версиями SteamVR обсуждается в [ALVR](https://github.com/alvr-org/ALVR/issues/3294) и [трекере SteamVR](https://github.com/ValveSoftware/SteamVR-for-Linux/issues/1066). Для надёжной проверки самого движка без шлема сначала используйте Monado выше. Собственный PhoneVR Server рассчитан на Windows, поэтому его ZIP на Linux не нужен. Потребуется телефон с Android 8+, гироскопом и сеть между ПК и телефоном. Для просмотра стереоизображения удобен держатель типа Cardboard.
 
 На этом компьютере уже скачаны:
 
@@ -44,7 +44,15 @@ cargo run -- --xr-info
 4. Откройте PhoneVR на телефоне, выберите **ALVR**. Телефон и ПК должны быть в одной локальной сети; для первой попытки проще использовать Wi-Fi 5 ГГц. В панели ALVR на ПК найдите телефон в **Devices** и нажмите **Trust**. Проверьте, что SteamVR видит HMD.
 5. Выберите SteamVR как активный OpenXR runtime, затем в репозитории выполните `cargo run -- --xr-info`. Успешная проверка напечатает `OpenXR session ready`.
 
-Сейчас `main.frame vr` только проверяет XR-сессию и **не выводит сцену на телефон**. После добавления XR-кадров и стереорендера эта же связка пригодится для проверки картинки и вращения головы. Телефон не заменяет проверку контроллеров, позиционного трекинга и задержки на настоящем шлеме. Если на ноутбуке SteamVR/ALVR выбирает интегрированную графику вместо NVIDIA, см. [инструкции ALVR для гибридной графики Linux](https://github.com/alvr-org/ALVR/wiki/Linux-Troubleshooting).
+Если SteamVR закрывается сразу после загрузки ALVR на ноутбуке с Intel + NVIDIA, проверьте, какой GPU указан в `~/.local/share/Steam/logs/vrcompositor.txt`. Для запуска SteamVR на NVIDIA добавьте в **Steam → SteamVR → Свойства → Общие → Параметры запуска**:
+
+```text
+__NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia %command%
+```
+
+Это рекомендуют [инструкции ALVR для гибридной графики Linux](https://github.com/alvr-org/ALVR/wiki/Linux-Troubleshooting). После перезапуска снова проверьте лог. Если SteamVR продолжает падать, не тратьте время на повторную настройку телефона: сначала нужно устранить несовместимость SteamVR/ALVR на ПК.
+
+Сейчас `main.frame vr` только проверяет XR-сессию и **не выводит сцену на телефон**. После добавления XR-кадров и стереорендера эта связка сможет проверять картинку и вращение головы, если SteamVR и ALVR на ПК работают стабильно. Телефон не заменяет проверку контроллеров, позиционного трекинга и задержки на настоящем шлеме.
 
 ## Windows: Android-телефон через SteamVR
 
